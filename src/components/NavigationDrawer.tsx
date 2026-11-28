@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { getNavigationCategories } from "@/lib/navigation";
 import { LEGAL_LINKS } from "@/lib/legal";
 import type { CategoryDef } from "@/lib/categories";
+import wordmark from "@/assets/freshflix-wordmark.png.asset.json";
 
 const categories = getNavigationCategories();
 const linkClass = "flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -17,6 +18,33 @@ export function NavigationDrawer() {
   useEffect(() => { setOpen(false); }, [href]);
   const close = () => setOpen(false);
 
+  // Swipe right from the left edge opens the drawer; swipe left closes it.
+  useEffect(() => {
+    let startX = 0, startY = 0, tracking = false;
+    const onStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t || e.touches.length > 1) return;
+      startX = t.clientX; startY = t.clientY;
+      tracking = open || startX <= 24;
+    };
+    const onEnd = (e: TouchEvent) => {
+      if (!tracking) return;
+      tracking = false;
+      const t = e.changedTouches[0];
+      if (!t) return;
+      const dx = t.clientX - startX, dy = t.clientY - startY;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      if (!open && dx > 0) setOpen(true);
+      else if (open && dx < 0) setOpen(false);
+    };
+    window.addEventListener("touchstart", onStart, { passive: true });
+    window.addEventListener("touchend", onEnd, { passive: true });
+    return () => {
+      window.removeEventListener("touchstart", onStart);
+      window.removeEventListener("touchend", onEnd);
+    };
+  }, [open]);
+
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
@@ -26,7 +54,7 @@ export function NavigationDrawer() {
       </SheetTrigger>
       <SheetContent side="left" aria-describedby={undefined} className="flex w-[min(320px,calc(100vw-32px))] flex-col gap-0 p-0 text-foreground motion-reduce:animate-none motion-reduce:transition-none [&>button]:right-3 [&>button]:top-3 [&>button]:flex [&>button]:h-11 [&>button]:w-11 [&>button]:items-center [&>button]:justify-center">
         <div className="flex h-16 shrink-0 items-center border-b border-border px-5 pr-16">
-          <SheetTitle><span className="font-display text-2xl text-primary">FRESHFLIX</span><span className="sr-only">Navigation</span></SheetTitle>
+          <SheetTitle><img src={wordmark.url} alt="FRESHFLIX" width={715} height={167} className="h-9 w-auto" /><span className="sr-only">Navigation</span></SheetTitle>
         </div>
         <nav aria-label="Quick access" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-8 pt-3">
           <Link to="/" onClick={close} className={linkClass} activeOptions={{ exact: true }} activeProps={activeProps}><Home className="h-4 w-4 text-muted-foreground" />Home</Link>
